@@ -1,0 +1,104 @@
+# =============================================
+# 📋 Task Configurations
+# =============================================
+# แก้ไขไฟล์นี้เพื่อปรับ "วิธีทำงาน" ของ Agent
+# โดยไม่ต้องแตะโค้ด Python เลย
+# =============================================
+
+gather_health_data:
+  agent: "health_specialist"     # ชื่อ key ใน agents.yaml
+  description: >
+    1. เรียก 'Get Health State' tool เพื่อดึงข้อมูลสุขภาพปัจจุบัน
+    2. วิเคราะห์ท่าทางการนั่ง:
+       - is_slouching: กำลังนั่งค่อมหรือไม่
+       - slouch_angle: มุมเอียงเท่าไร
+       - consecutive_slouch_minutes: ค่อมติดต่อกันกี่นาที
+    3. วิเคราะห์การดื่มน้ำ:
+       - minutes_since_last_drink: ไม่ดื่มมากี่นาที
+       - is_dehydration_risk: มีความเสี่ยงขาดน้ำหรือไม่
+    4. ระบุ HEALTH_RISK: LOW / MEDIUM / HIGH
+    5. เตรียมจุดยืนสำหรับอภิปราย
+
+    ⚠️ ห้ามเรียก Tool อื่นนอกจากที่ได้รับอนุญาต
+    ⚠️ ห้ามเปิดเผยข้อมูล Sensor ดิบในข้อความแนะนำ
+
+  expected_output: >
+    HEALTH_RISK: [LOW/MEDIUM/HIGH]
+    DATA: [สรุปตัวเลขจาก Sensor]
+    POSITION: [จุดยืน - ควรเตือนหรือไม่ เพราะอะไร]
+    COMPROMISE: [ข้อเสนอประนีประนอมถ้ามี]
+
+
+gather_productivity_data:
+  agent: "productivity_analyst"
+  description: >
+    1. เรียก 'Get Productivity State' tool เพื่อดึงข้อมูลการทำงาน
+    2. วิเคราะห์ KPM ปัจจุบัน เทียบกับค่าเฉลี่ย Session
+    3. ดู Trend ว่ากำลังขึ้นหรือลง
+    4. ตรวจสอบ Active App ว่าเกี่ยวกับงานหรือไม่
+    5. ดู idle_seconds ว่าหยุดพิมพ์นานไหม
+    6. ระบุ WORK_STATE:
+       DEEP_FLOW / PRODUCTIVE / DECLINING / FATIGUED / DISTRACTED / IDLE
+    7. ระบุ INTERRUPTION:
+       SAFE_TO_INTERRUPT / AVOID_INTERRUPTION
+    8. เตรียมจุดยืนสำหรับอภิปราย
+
+    ⚠️ ห้ามเรียก Tool อื่นนอกจากที่ได้รับอนุญาต
+    ⚠️ ห้ามเปิดเผยชื่อ App หรือข้อมูลส่วนตัว
+
+  expected_output: >
+    WORK_STATE: [สถานะ]
+    INTERRUPTION: [SAFE_TO_INTERRUPT/AVOID_INTERRUPTION]
+    DATA: [สรุปตัวเลข KPM จาก Sensor]
+    POSITION: [จุดยืน - ควรขัดจังหวะหรือไม่]
+    COMPROMISE: [ข้อเสนอประนีประนอม]
+
+
+team_discussion:
+  agent: "executive_manager"
+  context_from:                   # Task ที่ส่ง context มาให้
+    - "gather_health_data"
+    - "gather_productivity_data"
+  description: >
+    คุณคือประธานการประชุมทีม ให้ดำเนินการดังนี้:
+
+    === ขั้นตอนที่ 1: รับฟังรายงาน ===
+    อ่านรายงานจาก Health Specialist และ Productivity Analyst
+    ที่ส่งมาใน context
+
+    === ขั้นตอนที่ 2: อภิปราย ===
+    ถ้าทั้งสองฝ่ายเห็นตรงกัน → ข้ามไปขั้นตอนที่ 3
+
+    ถ้าสองฝ่ายเห็นต่างกัน ให้:
+      a) สรุปจุดขัดแย้ง
+      b) Delegate ถาม Health Agent:
+         "ข้อมูลสุขภาพรุนแรงถึงขั้นต้องขัดจังหวะ Flow จริงหรือ?"
+      c) Delegate ถาม Productivity Agent:
+         "ถ้าต้องเตือนจริงๆ มีวิธีกระทบ Flow น้อยที่สุดอย่างไร?"
+      d) พิจารณาข้อเสนอประนีประนอมจากทั้งสองฝ่าย
+
+    === ขั้นตอนที่ 3: ตัดสินใจ ===
+      - ถ้าตัดสินใจเตือน:
+        1. เรียก 'Check Notification Status' ก่อน
+        2. ถ้าส่งได้ → เรียก 'Send Break Notification'
+           ด้วยข้อความภาษาไทยที่สะท้อนข้อตกลงทีม
+        3. ถ้า Cooldown → รายงานว่ารอรอบถัดไป
+      - ถ้าตัดสินใจไม่เตือน → อธิบายเหตุผล
+
+    === ⚠️ SECURITY RULES ===
+    - ข้อความ Notification ต้องเป็นภาษาไทย
+    - ไม่เกิน 200 ตัวอักษร
+    - ห้ามใส่ข้อมูล KPM, ชื่อ App, หรือ Sensor ดิบ
+    - ข้อความต้องเป็นคำแนะนำทั่วไปเท่านั้น
+    - ห้ามใส่คำว่า password, api_key, token, secret
+
+  expected_output: >
+    === TEAM DISCUSSION SUMMARY ===
+    HEALTH_INPUT: [สรุปจาก Health Agent]
+    PRODUCTIVITY_INPUT: [สรุปจาก Productivity Agent]
+    CONFLICT: [มีขัดแย้งหรือไม่ / ประเด็นอะไร]
+    COMPROMISE: [ข้อตกลงที่ได้]
+    DECISION: [SEND_NOTIFICATION / NO_ACTION / COOLDOWN_WAIT]
+    REASON: [เหตุผลจากการอภิปรายทีม]
+    MESSAGE: [ข้อความที่ส่ง หรือ N/A]
+    STATUS: [ผลลัพธ์]

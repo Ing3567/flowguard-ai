@@ -1,0 +1,167 @@
+system:
+  name: "AI Productivity Guardian"
+  version: "3.1.0 - Fallback LLM"
+  debug: true
+
+llm:
+  manager:
+    providers:
+      - name: "gemini"
+        # ★★★ ไม่ต้องใส่ prefix "gemini/" ★★★
+        # LangChain จัดการเอง
+        model: "gemini-2.0-flash"
+        temperature: 0.3
+      - name: "groq"
+        # ★★★ ไม่ต้องใส่ prefix "groq/" ★★★
+        model: "llama-3.3-70b-versatile"
+        temperature: 0.3
+    fallback:
+      enabled: true
+      max_retries_per_provider: 2
+      retry_delay_seconds: 2
+      errors_to_fallback:
+        - "429"
+        - "503"
+        - "500"
+        - "rate limit"
+        - "overloaded"
+        - "quota"
+
+  worker:
+    providers:
+      - name: "groq"
+        model: "llama-3.3-70b-versatile"
+        temperature: 0.2
+      - name: "gemini"
+        model: "gemini-2.0-flash"
+        temperature: 0.2
+    fallback:
+      enabled: true
+      max_retries_per_provider: 2
+      retry_delay_seconds: 1
+      errors_to_fallback:
+        - "429"
+        - "503"
+        - "rate limit"
+crew:
+  process: "hierarchical"
+  memory: false
+  verbose: true
+  max_rpm: 15
+
+# ★★★ Security Config ★★★
+security:
+  # Sanitizer - ล้าง Input
+  sanitizer:
+    enabled: true
+    max_field_length: 500          # ตัดข้อความยาวเกิน
+    block_patterns:                # Block Prompt Injection
+      - "ignore all"
+      - "ignore previous"
+      - "disregard"
+      - "forget your instructions"
+      - "system prompt"
+      - "you are now"
+      - "new instructions"
+      - "override"
+      - "jailbreak"
+      - "DAN"
+      - "rm -rf"
+      - "sudo"
+      - "exec("
+      - "eval("
+      - "import os"
+      - "__import__"
+
+  # Rate Limiter - จำกัดความถี่
+  rate_limiter:
+    enabled: true
+    notification:
+      max_per_minute: 1
+      max_per_hour: 4
+      cooldown_seconds: 600        # 10 นาที
+    health_tool:
+      max_per_minute: 5
+      max_per_hour: 60
+    productivity_tool:
+      max_per_minute: 5
+      max_per_hour: 60
+
+  # Tool Guard - สิทธิ์ Agent
+  tool_permissions:
+    "Ergonomics & Health Specialist":
+      allowed:
+        - "Get Health State"
+        - "Log Water Intake"
+      denied:
+        - "Send Break Notification"
+        - "Check Notification Status"
+    "Productivity & Flow State Analyst":
+      allowed:
+        - "Get Productivity State"
+      denied:
+        - "Send Break Notification"
+        - "Check Notification Status"
+        - "Get Health State"
+        - "Log Water Intake"
+    "Executive Health & Productivity Manager":
+      allowed:
+        - "Send Break Notification"
+        - "Check Notification Status"
+      denied:
+        - "Get Health State"
+        - "Get Productivity State"
+        - "Log Water Intake"
+
+  # Notification Content Guard
+  notification_guard:
+    max_message_length: 200
+    blocked_content:
+      - "password"
+      - "api_key"
+      - "secret"
+      - "token"
+      - "keystroke"
+      - "keylog"
+    must_contain_thai: true        # ข้อความต้องมีภาษาไทย
+
+  # Audit Log
+  audit:
+    enabled: true
+    file: "logs/security_audit.jsonl"
+    log_tool_calls: true
+    log_blocked_attempts: true
+    log_sanitized_content: true
+
+cycle:
+  interval_minutes: 5
+  max_per_session: 96
+  sensor_warmup_seconds: 5
+
+sensors:
+  posture:
+    enabled: true
+    slouch_threshold_angle: 25
+    check_interval_seconds: 10
+  hydration:
+    enabled: true
+    reminder_interval_minutes: 45
+  productivity:
+    enabled: true
+    kpm_window_seconds: 60
+    flow_kpm_min: 80
+    fatigue_drop_percent: 40
+    distraction_apps:
+      - "chrome"
+      - "firefox"
+      - "youtube"
+      - "twitter"
+      - "tiktok"
+
+notifications:
+  cooldown_minutes: 10
+  max_per_hour: 4
+
+logging:
+  enabled: true
+  file: "logs/session_log.jsonl"

@@ -1,0 +1,24 @@
+[project]
+name = "flowguard_ai"
+version = "0.1.0"
+description = "FlowGuard_AI using crewAI"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[tools]==1.14.5a2"
+]
+
+[project.scripts]
+flowguard_ai = "flowguard_ai.main:run"
+run_crew = "flowguard_ai.main:run"
+train = "flowguard_ai.main:train"
+replay = "flowguard_ai.main:replay"
+test = "flowguard_ai.main:test"
+run_with_trigger = "flowguard_ai.main:run_with_trigger"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
